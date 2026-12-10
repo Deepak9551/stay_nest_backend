@@ -1,6 +1,9 @@
 package com.staynest.staynest_backend.controller.admin;
 
+import com.staynest.staynest_backend.dto.BookingDto;
 import com.staynest.staynest_backend.dto.HotelDto;
+import com.staynest.staynest_backend.dto.HotelReportDto;
+import com.staynest.staynest_backend.entity.User;
 import com.staynest.staynest_backend.services.HotelService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
@@ -9,6 +12,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+
+
+import java.time.LocalDate;
+import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
@@ -49,6 +56,27 @@ public class HotelController {
         hotelService.active_hotel(hotel_id);
 
         return ResponseEntity.noContent().build();
+    }
+
+    // show Owner Hotels Only
+    @GetMapping("/admin")
+    public ResponseEntity<List<HotelDto>> get_all_hotels(){
+
+        return ResponseEntity.ok(hotelService.get_all_hotels());
+
+
+    }
+
+    @GetMapping("/admin/{id}/booking")
+    public ResponseEntity<List<BookingDto>> get_all_booking_by_hotel_Id(@PathVariable Long id){
+       return ResponseEntity.ok( hotelService.get_all_booking_by_hotel_Id(id));
+    }
+
+    @GetMapping("/admin/{id}/report")
+    public ResponseEntity<HotelReportDto> get_hotel_report(@PathVariable Long id, @RequestParam(required = false) LocalDate start_date , @RequestParam(required = false) LocalDate end_date){
+       if(start_date == null) start_date = LocalDate.now().minusMonths(1); // give revenue of 1 month
+       if(end_date == null)  end_date = LocalDate.now();
+       return ResponseEntity.ok(hotelService.get_hotel_report(id,start_date,end_date));
     }
 
 }
