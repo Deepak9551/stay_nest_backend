@@ -1,4 +1,21 @@
 package com.staynest.staynest_backend.dto;
 
-public record updateInventoryRequestDto() {
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+
+public record UpdateInventoryRequestDto(
+
+
+
+        BigDecimal surgeFactor,
+
+
+        Boolean closed,
+
+        LocalDate startDate,
+
+        LocalDate endDate
+) {
 }

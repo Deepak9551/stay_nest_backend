@@ -1,11 +1,13 @@
 package com.staynest.staynest_backend.entity;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import com.staynest.staynest_backend.entity.enums.Gender;
 import com.staynest.staynest_backend.entity.enums.Roles;
 
 import jakarta.persistence.Column;
@@ -45,11 +47,16 @@ public class User implements UserDetails {
     @Column(nullable = false)
     private String password;
 
+    private LocalDate dateOfBirth;
+
+    @Enumerated(EnumType.STRING)
+    private Gender gender;
+
     @ElementCollection(fetch = FetchType.EAGER)
     @Enumerated(EnumType.STRING)
     private Set<Roles> roles; // Set of roles assigned to the user
 
-
+    // fetch users all authorities - permissions
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return getRoles()
@@ -63,13 +70,19 @@ public class User implements UserDetails {
         return this.email;
     }
 
+    // override equals
+    // by default user obj equal when they refer to same obj
+    // override - equal => when there id is same
     @Override
     public boolean equals(Object o) {
         if (o == null || getClass() != o.getClass()) return false;
         User user = (User) o;
-        return Objects.equals(getId(), user.getId());
+        return Objects.equals(getId(), user.getId()) && Objects.equals(getEmail(), user.getEmail());
     }
 
+    // hash code generate based on rule
+    // 1.  equals-> true hash code same
+    // 2.  hashcode same -> may or may not equals -> T/F
     @Override
     public int hashCode() {
         return Objects.hash(getId(), getEmail());

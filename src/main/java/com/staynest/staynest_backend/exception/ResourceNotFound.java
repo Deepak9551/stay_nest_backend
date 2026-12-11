@@ -13,6 +13,8 @@ public class ResourceNotFound extends RuntimeException {
 
         super(resourceName + "Not Found With resourceId: "+  resourceId );
         this.errorCode = errorCode;
+        this.resourceName = resourceName;
+        this.resourceId = resourceId;
     }
 
 }

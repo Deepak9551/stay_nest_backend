@@ -12,7 +12,7 @@ public interface RoomService {
 
     List<RoomDto> get_all_hotel_rooms(Long hotelId);
 
-    RoomDto update_room(Long hotel_Id,RoomDto roomDto);
+    RoomDto update_room(Long hotel_Id,Long roomId,RoomDto roomDto);
 
     void delete_room(Long hotel_Id,Long room_Id) ;
 }

@@ -72,7 +72,7 @@ public class AuthService {
     }
 
     public TokenDto refreshToken(String refresh_token) {
-
+        // validate token
         String email = jwtService.extractUsername(refresh_token);
         var user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResourceNotFound("user", email, ErrorCode.USER_NOT_FOUND));

@@ -3,7 +3,7 @@ package com.staynest.staynest_backend.entity.enums;
 public enum BookingStatus {
 
     CANCELLED,
-    PEDNING,
+    PENDING,
     RESERVED,
     CONFIRMED,
     EXPIRED

@@ -3,6 +3,7 @@ package com.staynest.staynest_backend.advice;
 import com.staynest.staynest_backend.exception.DuplicateResource;
 import com.staynest.staynest_backend.exception.ResourceNotFound;
 import com.staynest.staynest_backend.exception.UnAuthorizedException;
+import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
 import org.apache.tomcat.websocket.AuthenticationException;
 import org.springframework.http.HttpStatus;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import java.util.HashMap;
 import java.util.Map;
 
+import static com.staynest.staynest_backend.advice.ErrorCode.CLIENT_SIDE_ERROR;
 import static com.staynest.staynest_backend.advice.ErrorCode.VALIDATION_ERROR;
 import static org.springframework.http.HttpStatus.*;
 
@@ -109,6 +111,25 @@ public class GlobalExceptionHandler {
         );
 
         return buildErrorResponse(apiError, UNAUTHORIZED);
+    }
+
+    // extra hander for expired token
+    @ExceptionHandler(ExpiredJwtException.class)
+    public ResponseEntity<ApiResponse<?>> handle_expired_jwt_token(
+            ExpiredJwtException ex) {
+
+        ApiError apiError = new ApiError(
+                "TOKEN_EXPIRED",
+                "JWT token has expired. Please login again."
+        );
+
+        return buildErrorResponse(apiError, HttpStatus.UNAUTHORIZED);
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<?> default_exception_handler(Exception ex){
+      ApiError apiError = new ApiError(CLIENT_SIDE_ERROR.toString(),ex.getMessage());
+      return buildErrorResponse(apiError, INTERNAL_SERVER_ERROR);
     }
 
     private ResponseEntity<ApiResponse<?>> buildErrorResponse(

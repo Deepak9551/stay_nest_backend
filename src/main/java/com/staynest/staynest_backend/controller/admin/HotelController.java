@@ -59,7 +59,7 @@ public class HotelController {
     }
 
     // show Owner Hotels Only
-    @GetMapping("/admin")
+    @GetMapping
     public ResponseEntity<List<HotelDto>> get_all_hotels(){
 
         return ResponseEntity.ok(hotelService.get_all_hotels());
@@ -67,12 +67,13 @@ public class HotelController {
 
     }
 
-    @GetMapping("/admin/{id}/booking")
+    // get all owner booking of a hotel
+    @GetMapping("/{id}/booking")
     public ResponseEntity<List<BookingDto>> get_all_booking_by_hotel_Id(@PathVariable Long id){
        return ResponseEntity.ok( hotelService.get_all_booking_by_hotel_Id(id));
     }
 
-    @GetMapping("/admin/{id}/report")
+    @GetMapping("/{id}/report")
     public ResponseEntity<HotelReportDto> get_hotel_report(@PathVariable Long id, @RequestParam(required = false) LocalDate start_date , @RequestParam(required = false) LocalDate end_date){
        if(start_date == null) start_date = LocalDate.now().minusMonths(1); // give revenue of 1 month
        if(end_date == null)  end_date = LocalDate.now();

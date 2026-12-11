@@ -85,4 +85,9 @@ public class Booking {
         inverseJoinColumns = @JoinColumn(name = "guest_id")
     )
     private List<Guest> guests; // List of guests associated with the booking
+
+    @Column(unique = true)
+    private String paymentSessionId;
+
+
 }

@@ -14,6 +14,7 @@ public record HotelSearchRequest (
 
 ) implements Serializable{
 
+    // compact constructor => auto field assign to record class obj
     public HotelSearchRequest{
         page = 0;
         size = 10;

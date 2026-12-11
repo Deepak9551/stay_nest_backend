@@ -16,6 +16,7 @@ import java.util.Optional;
 
 public interface HotelMinPriceRepository extends JpaRepository<HotelMinPrice, Long> {
 
+    // fetch avg price hotel in a particular range date
     @Query(
             """
       SELECT new com.staynest.staynest_backend.dto.HotelPriceDto(i.hotel, AVG(i.price))

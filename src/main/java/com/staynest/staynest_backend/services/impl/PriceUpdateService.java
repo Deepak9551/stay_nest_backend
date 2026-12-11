@@ -37,7 +37,7 @@ public class PriceUpdateService {
     public void update_price() {
 
         int page =  0;
-        int batch_size = 100;
+        int batch_size = 100; // page size
 
         while(true){
             Page<Hotel> hotelPage = hotelRepository.findAll(PageRequest.of(page, batch_size));
@@ -55,7 +55,7 @@ public class PriceUpdateService {
         LocalDate today = LocalDate.now();
         LocalDate end_date = today.plusYears(1); // temporal obj
 
-        // get all inventories for this hotel
+        // get all inventories for this hotel upto 1  year
         List<Inventory> inventories = inventoryRepository.findByHotelAndDateBetween(hotel, today, end_date);
 
         // update done in inventory table
@@ -87,6 +87,7 @@ public class PriceUpdateService {
         hotelMinPriceRepository.saveAll(hotel_price);
     }
 
+    // increase price of fetched inventories ....
     private void update_inventory_price(List<Inventory> inventories) {
 
         // update dynamic price of each inventory

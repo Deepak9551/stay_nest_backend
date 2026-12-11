@@ -18,3 +18,18 @@ jwt:
   secret: ${JWT_SECRET}
   access_token_expiration: ${JWT_ACCESS_TOKEN_EXPIRATION}
   refresh_token_expiration: ${JWT_REFRESH_TOKEN_EXPIRATION}
+
+frontend:
+  url: ${FRONTEND_URL}
+  success_url: ${FRONTEND_SUCCESS_URL}
+  failure_url: ${FRONTEND_FAILURE_URL}
+
+stripe:
+  secret_key: ${STRIPE_SECRET_KEY}
+  publishable_key: ${STRIPE_PUBLISHABLE_KEY}
+
+webhook:
+  secret: ${WEBHOOK_SECRET}
+
+server:
+  port: ${PORT:8080}

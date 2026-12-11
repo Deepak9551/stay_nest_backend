@@ -1,4 +1,85 @@
 package com.staynest.staynest_backend.services.impl;
 
-public class CheckOutServiceImpl {
+import com.staynest.staynest_backend.entity.Booking;
+import com.staynest.staynest_backend.entity.User;
+import com.staynest.staynest_backend.entity.enums.BookingStatus;
+import com.staynest.staynest_backend.repository.BookingRepository;
+import com.staynest.staynest_backend.services.CheckOutService;
+import com.stripe.exception.StripeException;
+import com.stripe.model.Customer;
+import com.stripe.model.checkout.Session;
+import com.stripe.param.CustomerCreateParams;
+import com.stripe.param.checkout.SessionCreateParams;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+
+import java.math.BigDecimal;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class CheckOutServiceImpl implements CheckOutService {
+    private final BookingRepository bookingRepository;
+
+    @Value("${server.port}")
+    private String SERVER_PORT;
+
+    @Override
+    public String getCheckOutSession(Booking booking, String successUrl, String failureUrl) {
+
+        log.info("create session with booking ID : {} ",booking.getId());
+        User user = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+
+        try {
+            Customer customer = Customer.create(
+                    CustomerCreateParams.builder()
+                            .setEmail(user.getEmail())
+                            .setName(user.getName())
+                            .build()
+            );
+            SessionCreateParams sessionCreateParams = SessionCreateParams.builder()
+                    .setMode(SessionCreateParams.Mode.PAYMENT)
+                    .setCustomer(customer.getId())
+                    .setSuccessUrl(successUrl)
+                    .setCancelUrl(failureUrl)
+                    .addLineItem(
+                            SessionCreateParams.LineItem.builder()
+                                    .setQuantity(1L)
+                                    .setPriceData(
+                                            SessionCreateParams.LineItem.PriceData
+                                                    .builder()
+                                                    .setCurrency("inr")
+                                                    .setUnitAmount(booking.getAmount().multiply(BigDecimal.valueOf(100)).longValue())
+                                                    .setProductData(
+                                                            SessionCreateParams.LineItem.PriceData
+                                                                    .ProductData.builder()
+                                                                    .setName(booking.getHotel().getName() +" : "+booking.getRoom().getType())
+                                                                    .setDescription("Booking Id : "+booking.getId())
+                                                                    .build()
+                                                    )
+                                                    .build()
+                                    )
+                                    .build()
+                    )
+                    .build();
+
+
+            Session session = Session.create(sessionCreateParams);
+
+            booking.setPaymentSessionId(session.getId());
+            booking.setStatus(BookingStatus.PENDING);
+            bookingRepository.save(booking);
+
+            log.info("session creation completed with session ID : {} ",session.getId());
+            return session.getUrl();
+        } catch (StripeException e) {
+            throw new RuntimeException(e);
+        }
+
+
+
+    }
 }

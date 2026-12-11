@@ -22,7 +22,7 @@ public class OccupancyPriceStrategy implements PricingStrategy {
         // how many were room occupied
         double occupancy_rate = (double) inventory.getBookedCount() / inventory.getTotalCount();
 
-        if(occupancy_rate>=0.7){
+        if(occupancy_rate>=0.7){ // if 70 percent room booked increase the price
             return price.multiply(BigDecimal.valueOf(1.2));
         }
         return price;

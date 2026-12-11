@@ -4,6 +4,7 @@ import com.staynest.staynest_backend.dto.RoomDto;
 import com.staynest.staynest_backend.entity.Hotel;
 import com.staynest.staynest_backend.entity.Room;
 import com.staynest.staynest_backend.exception.ResourceNotFound;
+import com.staynest.staynest_backend.exception.UnAuthorizedException;
 import com.staynest.staynest_backend.mapper.RoomMapper;
 import com.staynest.staynest_backend.repository.HotelRepository;
 import com.staynest.staynest_backend.repository.RoomRepository;
@@ -16,8 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-import static com.staynest.staynest_backend.advice.ErrorCode.HOTEL_NOT_FOUND;
-import static com.staynest.staynest_backend.advice.ErrorCode.ROOM_NOT_FOUND;
+import static com.staynest.staynest_backend.advice.ErrorCode.*;
+import static com.staynest.staynest_backend.utils.AppUtils.get_current_user;
 
 @Service
 @RequiredArgsConstructor
@@ -73,9 +74,22 @@ public class RoomServiceImpl implements RoomService {
     }
 
     @Override
-    public RoomDto update_room(Long hotel_Id,RoomDto roomDto) {
+    public RoomDto update_room(Long hotel_id, Long room_id, RoomDto roomDto) {
 
-        return null;
+        log.info("Trying to update Room with Id : {}",room_id);
+        var hotel =  check_hotel_exist(hotel_id);
+
+        if(!hotel.getOwner().equals(get_current_user())){
+            throw new UnAuthorizedException("hotel not belong to user :"+get_current_user().getUsername() , UNAUTHORIZED);
+        }
+
+        Room room = roomRepository.findById(room_id)
+                .orElseThrow(() -> new ResourceNotFound("room", "room_Id", ROOM_NOT_FOUND));
+
+        // mapper update the existing entity(object) has all updated data
+        roomMapper.updateHotel(roomDto,room);
+        // TODO: update price in inventory if price
+       return roomMapper.toDto(roomRepository.save(room));
     }
 
     @Override
@@ -89,6 +103,7 @@ public class RoomServiceImpl implements RoomService {
         inventoryService.delete_inventories(room);
     }
 
+    // before ( update or delete a room check its existence )
     private Hotel check_hotel_exist(Long hotel_Id){
 
 

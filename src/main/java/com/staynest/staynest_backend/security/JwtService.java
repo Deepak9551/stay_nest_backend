@@ -49,8 +49,9 @@ public class JwtService {
 
     // Extract username from JWT
     public String extractUsername(String token) {
-
         return extractClaim(token, Claims::getSubject);
+        // pass callback which this function call later to fetch subject(username)
+        //from token
     }
 
     // Extract any claim
@@ -60,7 +61,7 @@ public class JwtService {
 
         Claims claims = extractAllClaims(token);
 
-        return claimsResolver.apply(claims);
+        return claimsResolver.apply(claims); // call the functional interface
     }
 
     // Extract all claims

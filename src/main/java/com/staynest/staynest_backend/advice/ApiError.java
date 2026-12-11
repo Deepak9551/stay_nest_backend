@@ -17,7 +17,7 @@ public record ApiError(
         this(fieldErrors, errorCode, LocalDateTime.now(),message);
     }
 
-    ApiError(String errorCode, String message){
+    public ApiError(String errorCode, String message){
         this(null, errorCode, LocalDateTime.now(),message);
     }
 }

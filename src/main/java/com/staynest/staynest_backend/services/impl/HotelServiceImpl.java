@@ -1,18 +1,21 @@
 package com.staynest.staynest_backend.services.impl;
 
 
-import com.staynest.staynest_backend.dto.HotelDto;
-import com.staynest.staynest_backend.dto.HotelInfo;
-import com.staynest.staynest_backend.dto.RoomDto;
+import com.staynest.staynest_backend.dto.*;
+import com.staynest.staynest_backend.entity.Booking;
 import com.staynest.staynest_backend.entity.Hotel;
 import com.staynest.staynest_backend.entity.Room;
 import com.staynest.staynest_backend.entity.User;
+import com.staynest.staynest_backend.entity.enums.BookingStatus;
 import com.staynest.staynest_backend.exception.ResourceNotFound;
 import com.staynest.staynest_backend.exception.UnAuthorizedException;
+import com.staynest.staynest_backend.mapper.BookingMapper;
 import com.staynest.staynest_backend.mapper.HotelMapper;
 import com.staynest.staynest_backend.mapper.RoomMapper;
+import com.staynest.staynest_backend.repository.BookingRepository;
 import com.staynest.staynest_backend.repository.HotelRepository;
 import com.staynest.staynest_backend.repository.RoomRepository;
+import com.staynest.staynest_backend.services.BookingService;
 import com.staynest.staynest_backend.services.HotelService;
 import com.staynest.staynest_backend.services.InventoryService;
 import lombok.RequiredArgsConstructor;
@@ -22,10 +25,17 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
+import java.util.stream.Stream;
 
 import static com.staynest.staynest_backend.advice.ErrorCode.HOTEL_NOT_FOUND;
 import static com.staynest.staynest_backend.advice.ErrorCode.UNAUTHORIZED;
+import static com.staynest.staynest_backend.utils.AppUtils.get_current_user;
 
 @Service
 @RequiredArgsConstructor
@@ -40,6 +50,11 @@ public class HotelServiceImpl implements HotelService {
     private final RoomMapper roomMapper;
 
     private final InventoryService inventoryService;
+
+    private final BookingService bookingService;
+
+    private final BookingMapper bookingMapper;
+
 
     @Override
     public HotelDto createNewHotel(HotelDto createHotelRequest) {
@@ -141,8 +156,82 @@ public class HotelServiceImpl implements HotelService {
         return new HotelInfo(hotelDto,roomDtos);
     }
 
-    private User get_current_user() {
-        return (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+    @Override
+    public List<HotelDto> get_all_hotels() {
+       User user =  get_current_user(); // LOG IN USER
+
+
+      // find ower hotel only -> where owner.id = user.id
+        List<Hotel> hotels = hotelRepository.findByOwner(user);
+
+        return hotelMapper.toDtos(hotels); // list of owner hotels
+    }
+
+    @Override
+    public List<BookingDto> get_all_booking_by_hotel_Id(Long id) {
+
+
+       Hotel hotel =  hotelRepository.findById(id)
+         .orElseThrow(()-> new ResourceNotFound("hotel","hotel_id", HOTEL_NOT_FOUND));;
+
+         // check is the LOGIN USER IS THE OWNER OF THIS HOTEL
+
+        if(!hotel.getOwner().equals(get_current_user())){
+            throw new UnAuthorizedException("hotel not belong to user :"+get_current_user().getUsername() , UNAUTHORIZED);
+        }
+
+         log.info("Get All booking of hotel with hotel Id : {}",hotel.getId());
+
+
+        List<Booking> bookings = bookingService.get_all_hotel_booking(hotel);
+
+        return bookingMapper.toDtos(bookings);
+    }
+
+    @Override
+    public HotelReportDto get_hotel_report(Long id, LocalDate startDate, LocalDate endDate) {
+
+        Hotel hotel =  hotelRepository.findById(id)
+                .orElseThrow(()-> new ResourceNotFound("hotel","hotel_id", HOTEL_NOT_FOUND));;
+
+        // check is the LOGIN USER IS THE OWNER OF THIS HOTEL
+
+        if(!hotel.getOwner().equals(get_current_user())){
+            throw new UnAuthorizedException("hotel not belong to user :"+get_current_user().getUsername() , UNAUTHORIZED);
+        }
+
+        // convert ( LocalDate object => LocalDateTime object ) [ Note : for DB query want this object ]
+        LocalDateTime start_date_time = startDate.atStartOfDay();
+        LocalDateTime end_date_time = endDate.atTime(LocalTime.MAX);
+
+        // have all hotel booking ( in date )
+        List<Booking> booking = bookingService.get_all_hotel_booking_In_Between_Date(hotel,start_date_time,end_date_time);
+
+        // Confirm Booked Count
+
+
+
+        long confirmed_booked_count =  booking
+                .stream()
+                .filter(b -> b.getStatus().equals(BookingStatus.CONFIRMED))
+                .count();
+
+        // Total Hotel Revenue
+
+        BigDecimal total_confirm_booking_revenue =  booking.stream()
+                .filter(b -> b.getStatus().equals(BookingStatus.CONFIRMED)).map(Booking::getAmount)
+                .reduce(BigDecimal.ZERO,BigDecimal::add);
+
+        // Total Avg Revenue
+
+        BigDecimal total_avg_revenue = confirmed_booked_count == 0
+                ? BigDecimal.ZERO
+                : total_confirm_booking_revenue.divide(
+                BigDecimal.valueOf(confirmed_booked_count),
+                2,
+                RoundingMode.HALF_UP
+        );
+        return new HotelReportDto(confirmed_booked_count,total_confirm_booking_revenue,total_avg_revenue);
     }
 
 

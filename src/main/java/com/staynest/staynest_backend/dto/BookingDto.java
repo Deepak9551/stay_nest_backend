@@ -31,7 +31,9 @@ public record BookingDto(
         LocalDate checkOutDate,
 
         List<Long> guestIds,
+
         BookingStatus status,
+
         BigDecimal amount
 ) {
     // Compact constructor for cross-field validation

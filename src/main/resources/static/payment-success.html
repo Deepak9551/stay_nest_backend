@@ -1,10 +1,162 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>$Title$</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment Successful | Staynest</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f7fb;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            width: 100%;
+            max-width: 450px;
+            padding: 45px 30px;
+            border-radius: 18px;
+            text-align: center;
+            box-shadow: 0 10px 35px rgba(0,0,0,0.08);
+        }
+
+        .success-icon {
+            width: 85px;
+            height: 85px;
+            background: #dcfce7;
+            color: #16a34a;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 45px;
+            margin: 0 auto 25px;
+        }
+
+        h1 {
+            color: #172554;
+            margin-bottom: 12px;
+        }
+
+        p {
+            color: #64748b;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+
+        .status {
+            font-weight: bold;
+            margin-bottom: 25px;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 9px;
+            background: #2563eb;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        .error {
+            color: #dc2626;
+        }
+    </style>
 </head>
+
 <body>
-$END$
+
+<div class="container">
+
+    <div class="success-icon">✓</div>
+
+    <h1>Payment Successful!</h1>
+
+    <p>
+        Thank you for choosing Staynest.
+        We are verifying your payment.
+    </p>
+
+    <div id="status" class="status">
+        Verifying payment...
+    </div>
+
+    <button onclick="window.location.href='/'">
+        Back to Home
+    </button>
+
+</div>
+
+<script>
+    async function verifyPayment() {
+
+        const statusElement = document.getElementById("status");
+
+        // Get Stripe Checkout Session ID from URL
+        const params = new URLSearchParams(window.location.search);
+        const sessionId = params.get("session_id");
+
+        if (!sessionId) {
+            statusElement.innerText = "Payment session not found.";
+            statusElement.classList.add("error");
+            return;
+        }
+
+        try {
+            const response = await fetch(
+                `/api/v1/webhook/payment/success?session_id=${encodeURIComponent(sessionId)}`,
+                {
+                    method: "GET",
+                    headers: {
+                        "Accept": "application/json"
+                    }
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error("Payment verification failed");
+            }
+
+            const result = await response.json();
+
+            if (result.data.status === "SUCCESS") {
+                statusElement.innerText =
+                    "Your booking has been confirmed!";
+            } else {
+                statusElement.innerText =
+                    "Payment is being processed. Please check again shortly.";
+            }
+
+        } catch (error) {
+            statusElement.innerText =
+                "Unable to verify payment. Please contact support.";
+            statusElement.classList.add("error");
+
+            console.error(error);
+        }
+    }
+
+    verifyPayment();
+</script>
+
 </body>
 </html>
